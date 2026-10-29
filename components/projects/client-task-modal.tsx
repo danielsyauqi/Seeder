@@ -8,6 +8,7 @@ import RichTextRenderer from "@/components/rich-text/rich-text-renderer";
 import type { BoardTask } from "@/components/projects/kanban-board";
 import { StatusBadge } from "@/components/projects/status-badge";
 import { useLocale, useTranslations } from "next-intl";
+import { getTextDirection } from "@/i18n/config";
 import { formatDisplayDate } from "@/i18n/format";
 
 export type ClientSubtask = {
@@ -75,7 +76,7 @@ export function ClientTaskModal({
   const doneCount = task.subtasks.filter((item) => item.isCompleted).length;
 
   return createPortal(
-    <div className="fixed inset-0 z-[60] p-4 sm:p-6">
+    <div dir={getTextDirection(locale)} className="fixed inset-0 z-[60] p-4 sm:p-6">
       <button
         type="button"
         aria-label={t("close")}
@@ -91,7 +92,7 @@ export function ClientTaskModal({
                 {t("task")}
               </p>
               <h3 className="text-[20px] font-medium tracking-[-0.022em] text-foreground">
-                {task.title}
+                <bdi>{task.title}</bdi>
               </h3>
             </div>
             <button
@@ -106,7 +107,7 @@ export function ClientTaskModal({
 
           {/* Single scroll container — the whole body scrolls as one, exactly
               like the owner modal. No nested per-section scrollbars. */}
-          <div className="min-h-0 overflow-y-auto pr-1">
+          <div className="min-h-0 overflow-y-auto pe-1">
             <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
               {/* Main column: description + subtasks */}
               <div className="grid content-start gap-5">
@@ -155,7 +156,7 @@ export function ClientTaskModal({
                                 : "text-foreground"
                             }
                           >
-                            {item.content}
+                            <bdi>{item.content}</bdi>
                           </span>
                         </li>
                       ))}

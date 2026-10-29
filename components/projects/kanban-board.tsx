@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import type { Locale } from "@/i18n/config";
+import { getTextDirection, type Locale } from "@/i18n/config";
 import { formatDisplayDate } from "@/i18n/format";
 import {
   DndContext,
@@ -508,14 +508,14 @@ function BoardFilters({
   return (
     <div className="mb-4 space-y-2">
       <div className="relative">
-        <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+        <MagnifyingGlass className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
         <input
           type="search"
           value={filters.search}
           onChange={(event) => set({ search: event.target.value })}
           placeholder={t("searchPlaceholder")}
           aria-label={t("search")}
-          className="w-full rounded-md border border-border bg-background py-2.5 pl-9 pr-3 text-[13px] text-foreground outline-none transition placeholder:text-muted focus:border-accent"
+          className="w-full rounded-md border border-border bg-background py-2.5 ps-9 pe-3 text-[13px] text-foreground outline-none transition placeholder:text-muted focus:border-accent"
         />
       </div>
 
@@ -547,6 +547,7 @@ function BoardFilters({
           <span className="shrink-0 whitespace-nowrap text-muted">{t("due")}</span>
           <input
             type="date"
+            dir="ltr"
             value={filters.dueFrom ?? ""}
             max={filters.dueTo || undefined}
             onChange={(event) => set({ dueFrom: event.target.value || undefined })}
@@ -556,6 +557,7 @@ function BoardFilters({
           <span className="shrink-0 text-muted">–</span>
           <input
             type="date"
+            dir="ltr"
             value={filters.dueTo ?? ""}
             min={filters.dueFrom || undefined}
             onChange={(event) => set({ dueTo: event.target.value || undefined })}
@@ -635,7 +637,7 @@ function CardBadges({ task }: { task: BoardTask }) {
     <div className="flex flex-wrap gap-1.5">
       {task.categoryName ? (
         <span className="inline-flex items-center rounded-sm border border-accent/40 bg-accent px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-[0.04em] text-[var(--accent-on)]">
-          {task.categoryName}
+          <bdi>{task.categoryName}</bdi>
         </span>
       ) : null}
       {(task.labels ?? []).map((label) => (
@@ -653,7 +655,7 @@ function CardBadges({ task }: { task: BoardTask }) {
             className="inline-block size-1.5 rounded-full"
             style={{ backgroundColor: label.color }}
           />
-          {label.name}
+          <bdi>{label.name}</bdi>
         </span>
       ))}
       {task.phase ? (
@@ -661,7 +663,7 @@ function CardBadges({ task }: { task: BoardTask }) {
           className="inline-flex rounded-sm border border-border bg-surface-strong px-1.5 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-muted"
           title={t("phase")}
         >
-          {task.phase}
+          <bdi>{task.phase}</bdi>
         </span>
       ) : null}
       <span
@@ -872,7 +874,7 @@ function TaskCardSurface({
       {task.description ? (() => {
         const preview = richTextToPlainText(parseRichText(task.description));
         return preview ? (
-          <p className="mt-2.5 line-clamp-3 break-words text-[13px] leading-6 text-muted">
+          <p dir="auto" className="mt-2.5 line-clamp-3 break-words text-[13px] leading-6 text-muted">
             {preview}
           </p>
         ) : null;
@@ -898,7 +900,7 @@ function TaskCardSurface({
             {task.commentCount ?? 0}
           </span>
         </span>
-        <span className="flex min-w-0 items-center justify-end gap-2 text-right">
+        <span className="flex min-w-0 items-center justify-end gap-2 text-end">
           <TaskGitLine task={task} />
           {task.requestCode ? (
             <span className="shrink-0">→ {task.requestCode}</span>
@@ -1059,7 +1061,7 @@ function SortableTaskColumn({
             up to the page scroll container — so a tall column (e.g. 54 Done
             cards) inflates the whole page to ~15000px of empty scroll. Layout
             containment isolates the overflow so only the column scrolls. */}
-        <div className="flex min-h-0 flex-1 flex-col space-y-3 overflow-y-auto pr-1 [contain:layout]">
+        <div className="flex min-h-0 flex-1 flex-col space-y-3 overflow-y-auto pe-1 [contain:layout]">
           {children}
         </div>
       </SortableContext>
@@ -1098,8 +1100,8 @@ function StaticTaskColumn({
           // grow to fill the (capped) column and scroll cards internally so
           // every column matches the tallest one's height.
           scroll
-            ? "max-h-[36rem] overflow-y-auto pr-1"
-            : "flex min-h-0 flex-1 flex-col overflow-y-auto pr-1",
+            ? "max-h-[36rem] overflow-y-auto pe-1"
+            : "flex min-h-0 flex-1 flex-col overflow-y-auto pe-1",
         )}
       >
         {children}
@@ -1375,7 +1377,7 @@ export function KanbanBoard({
 
   if (!canDrag) {
     return (
-      <div>
+      <div dir={getTextDirection(locale)}>
         {filterBar}
         <BoardScroll className={trackClass}>
           {orderedColumns(displayColumns, statuses).map(({ status, items }) => (
@@ -1393,7 +1395,7 @@ export function KanbanBoard({
                         key={task.id}
                         type="button"
                         onClick={() => onSelectTask(task)}
-                        className="block w-full cursor-pointer rounded-md text-left transition hover:opacity-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="block w-full cursor-pointer rounded-md text-start transition hover:opacity-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <TaskCardSurface
                           task={task}
@@ -1425,7 +1427,7 @@ export function KanbanBoard({
   }
 
   return (
-    <div>
+    <div dir={getTextDirection(locale)}>
       {filterBar}
       <DndContext
         id="kanban-board"

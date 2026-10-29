@@ -41,7 +41,7 @@ relying on general Next.js knowledge.
 
 See [Internationalization](docs/internationalization.md) for current language
 coverage, translation dictionaries, English fallback, and local validation.
-Translation contributions and reviews of the Simplified Chinese copy are welcome.
+Translation contributions and native-speaker reviews of all five languages are welcome.
 
 ## Database changes
 

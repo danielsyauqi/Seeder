@@ -1,15 +1,17 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
-import { isLocale, resolveLocale } from "@/i18n/config";
+import { getTextDirection, isLocale, locales, resolveLocale } from "@/i18n/config";
 import { formatDisplayDate } from "@/i18n/format";
-import { getMessagesForLocale, mergeMessages } from "@/i18n/messages";
+import { dictionaries, getMessagesForLocale, mergeMessages } from "@/i18n/messages";
 import en from "@/messages/en.json";
-import zhCN from "@/messages/zh-CN.json";
 
 describe("locale preferences", () => {
   it("accepts supported locales and defaults invalid or absent cookies to English", () => {
-    expect(resolveLocale("zh-CN")).toBe("zh-CN");
-    for (const value of [undefined, null, "", "../en", "fr", "zh", "__proto__"]) {
+    for (const locale of locales) {
+      expect(isLocale(locale)).toBe(true);
+      expect(resolveLocale(locale)).toBe(locale);
+    }
+    for (const value of [undefined, null, "", "../en", "unsupported", "zh", "__proto__"]) {
       expect(isLocale(value)).toBe(false);
       expect(resolveLocale(value)).toBe("en");
     }
@@ -42,15 +44,35 @@ describe("translation dictionaries", () => {
   it("ships matching translation keys and valid ICU messages", () => {
     const keys = (tree: object, prefix = ""): string[] => Object.entries(tree).flatMap(([key, value]) =>
       typeof value === "string" ? [`${prefix}${key}`] : keys(value, `${prefix}${key}.`));
-    expect(keys(zhCN)).toEqual(keys(en));
-    for (const locale of ["en", "zh-CN"] as const) {
+    for (const locale of locales) {
+      expect(keys(dictionaries[locale]).sort()).toEqual(keys(en).sort());
       const errors: unknown[] = [];
       const t = createTranslator({ locale, messages: getMessagesForLocale(locale), onError: (error) => errors.push(error) });
       for (const key of keys(en)) {
-        t(key as Parameters<typeof t>[0], { count: 2, total: 3, done: 1, date: "29/10/2026", name: "Demo", sha: "abc123", status: "Review", title: "Demo" });
+        // Exercise every Arabic plural category as well as singular/plural
+        // forms in the other dictionaries, including zero and larger counts.
+        for (const count of [0, 1, 2, 3, 11, 100]) {
+          t(key as Parameters<typeof t>[0], { count, total: 3, done: 1, date: "29/10/2026", name: "Demo", sha: "abc123", status: "Review", title: "Demo" });
+        }
       }
       expect(errors).toEqual([]);
     }
+  });
+});
+
+describe("Arabic support", () => {
+  it("uses right-to-left layout only for Arabic", () => {
+    expect(getTextDirection("ar")).toBe("rtl");
+    for (const locale of locales.filter((value) => value !== "ar")) {
+      expect(getTextDirection(locale)).toBe("ltr");
+    }
+  });
+
+  it("renders distinct zero, singular and dual update counts", () => {
+    const t = createTranslator({ locale: "ar", messages: getMessagesForLocale("ar") });
+    expect(t("ClientBoard.updateCount", { count: 0 })).toBe("لا توجد تحديثات");
+    expect(t("ClientBoard.updateCount", { count: 1 })).toBe("تحديث واحد");
+    expect(t("ClientBoard.updateCount", { count: 2 })).toBe("تحديثان");
   });
 });
 
@@ -62,6 +84,9 @@ describe("localized dates", () => {
         process.env.TZ = zone;
         expect(formatDisplayDate("2026-10-29T00:00:00.000Z", "en")).toBe("29/10/2026");
         expect(formatDisplayDate("2026-10-29T00:00:00.000Z", "zh-CN")).toBe("2026/10/29");
+        expect(formatDisplayDate("2026-10-29T00:00:00.000Z", "es")).toBe("29/10/2026");
+        expect(formatDisplayDate("2026-10-29T00:00:00.000Z", "fr")).toBe("29/10/2026");
+        expect(formatDisplayDate("2026-10-29T00:00:00.000Z", "ar").replace(/\u200f/g, "")).toBe("29/10/2026");
       }
     } finally {
       if (originalTZ === undefined) delete process.env.TZ;

@@ -1,6 +1,9 @@
 import en from "@/messages/en.json";
 import zhCN from "@/messages/zh-CN.json";
-import type { Locale } from "./config";
+import es from "@/messages/es.json";
+import fr from "@/messages/fr.json";
+import ar from "@/messages/ar.json";
+import { locales, type Locale } from "./config";
 
 type MessageTree = { [key: string]: string | MessageTree };
 
@@ -16,7 +19,10 @@ export function mergeMessages<T extends MessageTree>(base: T, translated: Messag
   })) as T;
 }
 
-const messages = { en, "zh-CN": mergeMessages(en, zhCN) };
+export const dictionaries = { en, "zh-CN": zhCN, es, fr, ar } satisfies Record<Locale, MessageTree>;
+const messages = Object.fromEntries(
+  locales.map((locale) => [locale, mergeMessages(en, dictionaries[locale])]),
+) as Record<Locale, typeof en>;
 
 export function getMessagesForLocale(locale: Locale) {
   return messages[locale];

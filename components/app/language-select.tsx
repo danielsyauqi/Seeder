@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { setLocale } from "@/i18n/actions";
+import { getTextDirection, languageNames, locales } from "@/i18n/config";
 
 export function LanguageSelect() {
   const locale = useLocale();
@@ -12,7 +13,7 @@ export function LanguageSelect() {
   const [failed, setFailed] = useState(false);
 
   return (
-    <div className="flex flex-wrap items-center gap-2 text-[13px]">
+    <div dir={getTextDirection(locale)} className="flex flex-wrap items-center gap-2 text-[13px]">
       <label htmlFor={id} className="text-muted">{t("label")}</label>
       <select
         id={id}
@@ -34,8 +35,11 @@ export function LanguageSelect() {
         }}
         className="rounded-md border border-border bg-surface px-2 py-1.5 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
       >
-        <option value="en" lang="en">English</option>
-        <option value="zh-CN" lang="zh-CN">简体中文</option>
+        {locales.map((value) => (
+          <option key={value} value={value} lang={value} dir={getTextDirection(value)}>
+            {languageNames[value]}
+          </option>
+        ))}
       </select>
       {failed ? <span role="alert" className="text-danger">{t("error")}</span> : null}
     </div>

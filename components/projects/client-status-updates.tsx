@@ -79,14 +79,14 @@ export function ClientStatusUpdates({
                           <GitCommit className="size-4" />
                         </span>
                         <p className="text-[13px] font-medium text-foreground">
-                          {update.taskTitle}
+                          <bdi>{update.taskTitle}</bdi>
                         </p>
                       </div>
-                      <div className="mt-2 max-h-32 overflow-y-auto whitespace-pre-wrap text-[13px] leading-6 text-muted">
+                      <div dir="auto" className="mt-2 max-h-32 overflow-y-auto whitespace-pre-wrap text-[13px] leading-6 text-muted">
                         {update.summary}
                       </div>
                     </div>
-                    <div className="shrink-0 text-right">
+                    <div className="shrink-0 text-end">
                       <p className="font-mono text-[11px] uppercase tracking-[0.04em] text-muted">
                         {update.timeLabel}
                       </p>
@@ -110,7 +110,7 @@ export function ClientStatusUpdates({
             className="ui-button-secondary"
           >
             {t("loadMore", { count: Math.min(remaining, LOAD_MORE_INCREMENT) })}
-            <span className="ml-2 font-mono text-[11px] text-muted">
+            <span className="ms-2 font-mono text-[11px] text-muted">
               {t("remaining", { count: remaining })}
             </span>
           </button>

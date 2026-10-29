@@ -138,7 +138,7 @@ export function SearchSelect({
         aria-expanded={open}
         aria-controls={listboxId}
         className={cn(
-          "flex w-full items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2 text-left text-[13px] transition focus:outline-none focus:ring-2 focus:ring-ring",
+          "flex w-full items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2 text-start text-[13px] transition focus:outline-none focus:ring-2 focus:ring-ring",
           disabled && "cursor-not-allowed opacity-60",
         )}
       >
@@ -201,7 +201,7 @@ export function SearchSelect({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => commit(undefined)}
                   className={cn(
-                    "flex w-full items-center justify-between px-3 py-1.5 text-left text-[13px] transition",
+                    "flex w-full items-center justify-between px-3 py-1.5 text-start text-[13px] transition",
                     !value
                       ? "bg-accent-soft text-foreground"
                       : "text-muted hover:bg-surface-strong hover:text-foreground",
@@ -229,7 +229,7 @@ export function SearchSelect({
                       onMouseEnter={() => setActiveIndex(index)}
                       aria-selected={isSelected}
                       className={cn(
-                        "flex w-full flex-col items-start gap-0.5 px-3 py-1.5 text-left text-[13px] transition",
+                        "flex w-full flex-col items-start gap-0.5 px-3 py-1.5 text-start text-[13px] transition",
                         isSelected
                           ? "bg-accent-soft text-foreground"
                           : isActive

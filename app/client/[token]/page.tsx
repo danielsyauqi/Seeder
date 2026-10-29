@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getLocale, getTranslations, getFormatter } from "next-intl/server";
 import { LanguageSelect } from "@/components/app/language-select";
+import { getTextDirection } from "@/i18n/config";
 import { formatDisplayDate } from "@/i18n/format";
 import {
   CalendarDots,
@@ -45,12 +46,12 @@ export default async function ClientProjectBoardPage({
     open: publicBoard.tasks.filter((task) => !task.isTerminal).length,
     done: publicBoard.tasks.filter((task) => task.isTerminal).length,
   };
-  // Echo the project's set color on the public hero — a left-edge accent plus a
+  // Echo the project's set color on the public hero — a leading-edge accent plus a
   // soft wash — instead of the neutral grey panel. Matches the projects list.
   const accentStyle = publicBoard.project.color
     ? {
-        borderLeftWidth: 3,
-        borderLeftColor: publicBoard.project.color,
+        borderInlineStartWidth: 3,
+        borderInlineStartColor: publicBoard.project.color,
         backgroundColor: `color-mix(in srgb, ${publicBoard.project.color} 8%, transparent)`,
       }
     : undefined;
@@ -69,7 +70,7 @@ export default async function ClientProjectBoardPage({
   );
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-360 flex-col px-4 py-4 sm:px-5 sm:py-5 lg:px-6 lg:py-6">
+    <main dir={getTextDirection(locale)} className="mx-auto flex min-h-dvh w-full max-w-360 flex-col px-4 py-4 sm:px-5 sm:py-5 lg:px-6 lg:py-6">
       <div className="mb-3 flex flex-wrap items-center justify-end gap-3">
         <LanguageSelect />
         <div className="rounded-md border border-border bg-surface p-0.5">
@@ -87,7 +88,7 @@ export default async function ClientProjectBoardPage({
 
               <div>
                 <h1 className="text-3xl font-medium tracking-tighter text-foreground sm:text-[40px]">
-                  {publicBoard.project.name}
+                  <bdi>{publicBoard.project.name}</bdi>
                 </h1>
                 <p className="mt-2 max-w-3xl text-[13px] leading-6 text-muted sm:text-[15px]">
                   {publicBoard.project.summary ||
@@ -97,7 +98,7 @@ export default async function ClientProjectBoardPage({
 
               <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-[0.04em] text-muted">
                 <span>{t(`statuses.${publicBoard.project.status}`)}</span>
-                <span>{publicBoard.project.clientName || t("shared")}</span>
+                <span><bdi>{publicBoard.project.clientName || t("shared")}</bdi></span>
                 <span>{dateLabel(publicBoard.project.deadline, t("noDeadline"))}</span>
               </div>
             </div>

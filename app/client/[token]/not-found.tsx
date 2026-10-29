@@ -1,10 +1,13 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+
+import { getTextDirection } from "@/i18n/config";
 
 export default async function ClientBoardNotFound() {
+  const locale = await getLocale();
   const t = await getTranslations("ClientBoard");
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 py-8">
+    <main dir={getTextDirection(locale)} className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 py-8">
       <div className="ui-panel max-w-xl p-8 text-center">
         <h1 className="text-[28px] font-medium tracking-tighter text-foreground">
           {t("unavailable")}
