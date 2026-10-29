@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Moon, Sun } from "@phosphor-icons/react";
 
 type Theme = "light" | "dark";
@@ -27,6 +28,7 @@ function applyTheme(next: Theme) {
 }
 
 export function ThemeToggle() {
+  const t = useTranslations("Theme");
   const [mounted, setMounted] = useState(false);
   const [theme, setTheme] = useState<Theme>("light");
 
@@ -42,7 +44,7 @@ export function ThemeToggle() {
   };
 
   const label =
-    theme === "light" ? "Switch to dark mode" : "Switch to light mode";
+    theme === "light" ? t("dark") : t("light");
 
   return (
     <button

@@ -10,6 +10,7 @@ import {
 } from "react";
 import { CaretDown, MagnifyingGlass, X } from "@phosphor-icons/react";
 
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 export type SearchSelectOption = {
@@ -33,12 +34,13 @@ export function SearchSelect({
   options,
   value,
   onChange,
-  placeholder = "Select…",
-  searchPlaceholder = "Search…",
+  placeholder,
+  searchPlaceholder,
   clearLabel,
   disabled,
   className,
 }: Props) {
+  const t = useTranslations("SearchSelect");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -146,12 +148,12 @@ export function SearchSelect({
             selected ? "text-foreground" : "text-muted",
           )}
         >
-          {selected?.label ?? placeholder}
+          {selected?.label ?? placeholder ?? t("select")}
         </span>
         {value ? (
           <span
             role="button"
-            aria-label="Clear selection"
+            aria-label={t("clear")}
             tabIndex={0}
             onClick={(e) => {
               e.stopPropagation();
@@ -186,7 +188,7 @@ export function SearchSelect({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder={searchPlaceholder}
+              placeholder={searchPlaceholder ?? t("search")}
               className="min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted"
             />
           </div>
@@ -212,7 +214,7 @@ export function SearchSelect({
 
             {filtered.length === 0 ? (
               <li className="px-3 py-3 text-center text-[12px] leading-5 text-muted">
-                No matches.
+                {t("noMatches")}
               </li>
             ) : (
               filtered.map((option, index) => {

@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Daniel Syauqi and Thaqif Rosdi
 
 import type { Metadata, Viewport } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
 import { Inter, IBM_Plex_Mono } from "next/font/google";
 import { BuildRefreshGuard } from "@/components/app/build-refresh-guard";
 import { Providers } from "@/app/providers";
@@ -98,6 +100,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const settings = await getSystemSettings();
+  const locale = await getLocale();
   // Set the single accent base inline on <html>. Every other accent shade and
   // the sidebar palette derive from --brand via color-mix in globals.css, so one
   // validated hex re-tints the whole app in both themes — no FOUC (it's in the
@@ -108,7 +111,7 @@ export default async function RootLayout({
 
   return (
     <html
-      lang="en"
+      lang={locale}
       data-theme="light"
       suppressHydrationWarning
       style={accentStyle}
@@ -119,7 +122,9 @@ export default async function RootLayout({
       </head>
       <body className="min-h-full flex flex-col text-foreground">
         <BuildRefreshGuard />
-        <Providers>{children}</Providers>
+        <NextIntlClientProvider>
+          <Providers>{children}</Providers>
+        </NextIntlClientProvider>
       </body>
     </html>
   );
