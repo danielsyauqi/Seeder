@@ -7,7 +7,9 @@ import { CalendarDots, CheckSquare, Square, X } from "@phosphor-icons/react";
 import RichTextRenderer from "@/components/rich-text/rich-text-renderer";
 import type { BoardTask } from "@/components/projects/kanban-board";
 import { StatusBadge } from "@/components/projects/status-badge";
-import { formatDate } from "@/lib/utils";
+import { useLocale, useTranslations } from "next-intl";
+import { getTextDirection } from "@/i18n/config";
+import { formatDisplayDate } from "@/i18n/format";
 
 export type ClientSubtask = {
   id: string;
@@ -17,12 +19,6 @@ export type ClientSubtask = {
 
 export type ClientTask = BoardTask & {
   subtasks: ClientSubtask[];
-};
-
-const PRIORITY_LABEL: Record<string, string> = {
-  low: "Low",
-  medium: "Medium",
-  high: "High",
 };
 
 /**
@@ -61,6 +57,9 @@ export function ClientTaskModal({
   task: ClientTask | null;
   onClose: () => void;
 }) {
+  const t = useTranslations("ClientTask");
+  const board = useTranslations("Board");
+  const locale = useLocale();
   useEffect(() => {
     if (!task) return;
     const onKey = (event: KeyboardEvent) => {
@@ -73,14 +72,14 @@ export function ClientTaskModal({
   if (!task) return null;
   if (typeof document === "undefined") return null;
 
-  const due = formatDate(task.dueDate);
+  const due = formatDisplayDate(task.dueDate, locale);
   const doneCount = task.subtasks.filter((item) => item.isCompleted).length;
 
   return createPortal(
-    <div className="fixed inset-0 z-[60] p-4 sm:p-6">
+    <div dir={getTextDirection(locale)} className="fixed inset-0 z-[60] p-4 sm:p-6">
       <button
         type="button"
-        aria-label="Close"
+        aria-label={t("close")}
         onClick={onClose}
         className="ui-modal-backdrop absolute inset-0 backdrop-blur-xs"
       />
@@ -90,16 +89,16 @@ export function ClientTaskModal({
           <div className="mb-5 flex shrink-0 items-start justify-between gap-4">
             <div className="min-w-0 space-y-2">
               <p className="font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-muted">
-                Task
+                {t("task")}
               </p>
               <h3 className="text-[20px] font-medium tracking-[-0.022em] text-foreground">
-                {task.title}
+                <bdi>{task.title}</bdi>
               </h3>
             </div>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={t("close")}
               className="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted transition hover:border-border-strong hover:bg-surface-strong hover:text-foreground"
             >
               <X className="size-4" />
@@ -108,13 +107,13 @@ export function ClientTaskModal({
 
           {/* Single scroll container — the whole body scrolls as one, exactly
               like the owner modal. No nested per-section scrollbars. */}
-          <div className="min-h-0 overflow-y-auto pr-1">
+          <div className="min-h-0 overflow-y-auto pe-1">
             <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
               {/* Main column: description + subtasks */}
               <div className="grid content-start gap-5">
                 <div className="grid gap-2">
                   <span className="text-sm font-medium text-foreground">
-                    Description
+                    {t("description")}
                   </span>
                   <div className="rounded-md border border-border bg-background px-3 py-2.5">
                     <RichTextRenderer
@@ -122,7 +121,7 @@ export function ClientTaskModal({
                       className="text-[13px] leading-6 text-foreground"
                       fallback={
                         <p className="text-[13px] leading-6 text-muted">
-                          No description provided.
+                          {t("noDescription")}
                         </p>
                       }
                     />
@@ -133,10 +132,10 @@ export function ClientTaskModal({
                   <div className="grid gap-3 rounded-md border border-border bg-surface px-4 py-4">
                     <div className="flex items-center justify-between gap-3">
                       <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
-                        Subtasks
+                        {t("subtasks")}
                       </p>
                       <span className="text-sm text-muted">
-                        {doneCount}/{task.subtasks.length} done
+                        {t("completed", { done: doneCount, total: task.subtasks.length })}
                       </span>
                     </div>
                     <ul className="grid gap-2">
@@ -157,7 +156,7 @@ export function ClientTaskModal({
                                 : "text-foreground"
                             }
                           >
-                            {item.content}
+                            <bdi>{item.content}</bdi>
                           </span>
                         </li>
                       ))}
@@ -169,23 +168,23 @@ export function ClientTaskModal({
               {/* Aside: read-only details */}
               <aside className="grid content-start gap-4 rounded-md border border-border bg-surface p-4">
                 <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
-                  Details
+                  {t("details")}
                 </p>
-                <Detail label="Status">
+                <Detail label={t("status")}>
                   <StatusBadge name={task.statusName} color={task.statusColor} />
                 </Detail>
-                <Detail label="Priority">
+                <Detail label={t("priority")}>
                   <span className="ui-badge">
-                    {PRIORITY_LABEL[task.priority] ?? task.priority}
+                    {board(`priorities.${task.priority}`)}
                   </span>
                 </Detail>
-                <Detail label="Due date">
+                <Detail label={t("dueDate")}>
                   <span className="inline-flex items-center gap-1.5">
                     <CalendarDots className="size-3.5 text-muted" />
                     {due}
                   </span>
                 </Detail>
-                <Detail label="Category">
+                <Detail label={t("category")}>
                   {task.categoryName ? (
                     <span className="inline-flex items-center gap-1.5">
                       <span
@@ -201,7 +200,7 @@ export function ClientTaskModal({
                     <span className="text-muted">—</span>
                   )}
                 </Detail>
-                <Detail label="Phase">
+                <Detail label={t("phase")}>
                   {task.phase || <span className="text-muted">—</span>}
                 </Detail>
               </aside>

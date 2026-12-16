@@ -10,6 +10,7 @@ import {
 } from "react";
 import { CaretDown, MagnifyingGlass, X } from "@phosphor-icons/react";
 
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 export type SearchSelectOption = {
@@ -33,12 +34,13 @@ export function SearchSelect({
   options,
   value,
   onChange,
-  placeholder = "Select…",
-  searchPlaceholder = "Search…",
+  placeholder,
+  searchPlaceholder,
   clearLabel,
   disabled,
   className,
 }: Props) {
+  const t = useTranslations("SearchSelect");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -136,7 +138,7 @@ export function SearchSelect({
         aria-expanded={open}
         aria-controls={listboxId}
         className={cn(
-          "flex w-full items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2 text-left text-[13px] transition focus:outline-none focus:ring-2 focus:ring-ring",
+          "flex w-full items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2 text-start text-[13px] transition focus:outline-none focus:ring-2 focus:ring-ring",
           disabled && "cursor-not-allowed opacity-60",
         )}
       >
@@ -146,12 +148,12 @@ export function SearchSelect({
             selected ? "text-foreground" : "text-muted",
           )}
         >
-          {selected?.label ?? placeholder}
+          {selected?.label ?? placeholder ?? t("select")}
         </span>
         {value ? (
           <span
             role="button"
-            aria-label="Clear selection"
+            aria-label={t("clear")}
             tabIndex={0}
             onClick={(e) => {
               e.stopPropagation();
@@ -186,7 +188,7 @@ export function SearchSelect({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder={searchPlaceholder}
+              placeholder={searchPlaceholder ?? t("search")}
               className="min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted"
             />
           </div>
@@ -199,7 +201,7 @@ export function SearchSelect({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => commit(undefined)}
                   className={cn(
-                    "flex w-full items-center justify-between px-3 py-1.5 text-left text-[13px] transition",
+                    "flex w-full items-center justify-between px-3 py-1.5 text-start text-[13px] transition",
                     !value
                       ? "bg-accent-soft text-foreground"
                       : "text-muted hover:bg-surface-strong hover:text-foreground",
@@ -212,7 +214,7 @@ export function SearchSelect({
 
             {filtered.length === 0 ? (
               <li className="px-3 py-3 text-center text-[12px] leading-5 text-muted">
-                No matches.
+                {t("noMatches")}
               </li>
             ) : (
               filtered.map((option, index) => {
@@ -227,7 +229,7 @@ export function SearchSelect({
                       onMouseEnter={() => setActiveIndex(index)}
                       aria-selected={isSelected}
                       className={cn(
-                        "flex w-full flex-col items-start gap-0.5 px-3 py-1.5 text-left text-[13px] transition",
+                        "flex w-full flex-col items-start gap-0.5 px-3 py-1.5 text-start text-[13px] transition",
                         isSelected
                           ? "bg-accent-soft text-foreground"
                           : isActive

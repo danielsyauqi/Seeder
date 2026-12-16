@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { getLocale, getTranslations, getFormatter } from "next-intl/server";
+import { LanguageSelect } from "@/components/app/language-select";
+import { getTextDirection } from "@/i18n/config";
+import { formatDisplayDate } from "@/i18n/format";
 import {
   CalendarDots,
   StackSimple,
@@ -12,8 +16,6 @@ import {
 } from "@/components/projects/client-status-updates";
 import { ThemeToggle } from "@/components/app/theme-toggle";
 import { getPublicProjectBoard } from "@/lib/data";
-import { formatProjectStatus } from "@/lib/project-status";
-import { formatDate } from "@/lib/utils";
 
 // A shared board is a capability URL — keep it out of search indexes even if
 // the link ever lands on a crawlable page.
@@ -21,27 +23,16 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-function formatDateLabel(value: Date | null) {
-  return formatDate(value, "No deadline set");
-}
-
-function formatDayLabel(value: Date) {
-  return formatDate(value);
-}
-
-function getDayKey(value: Date) {
-  return [
-    value.getFullYear(),
-    `${value.getMonth() + 1}`.padStart(2, "0"),
-    `${value.getDate()}`.padStart(2, "0"),
-  ].join("-");
-}
-
 export default async function ClientProjectBoardPage({
   params,
 }: {
   params: Promise<{ token: string }>;
 }) {
+  const t = await getTranslations("ClientBoard");
+  const locale = await getLocale();
+  const format = await getFormatter();
+  const dateLabel = (value: Date | null, fallback?: string) =>
+    formatDisplayDate(value, locale, fallback);
   const { token } = await params;
   const publicBoard = await getPublicProjectBoard(token);
 
@@ -55,12 +46,12 @@ export default async function ClientProjectBoardPage({
     open: publicBoard.tasks.filter((task) => !task.isTerminal).length,
     done: publicBoard.tasks.filter((task) => task.isTerminal).length,
   };
-  // Echo the project's set color on the public hero — a left-edge accent plus a
+  // Echo the project's set color on the public hero — a leading-edge accent plus a
   // soft wash — instead of the neutral grey panel. Matches the projects list.
   const accentStyle = publicBoard.project.color
     ? {
-        borderLeftWidth: 3,
-        borderLeftColor: publicBoard.project.color,
+        borderInlineStartWidth: 3,
+        borderInlineStartColor: publicBoard.project.color,
         backgroundColor: `color-mix(in srgb, ${publicBoard.project.color} 8%, transparent)`,
       }
     : undefined;
@@ -69,9 +60,9 @@ export default async function ClientProjectBoardPage({
       id: update.id,
       taskTitle: update.taskTitle,
       summary: update.summary,
-      dayKey: getDayKey(update.createdAt),
-      dayLabel: formatDayLabel(update.createdAt),
-      timeLabel: update.createdAt.toLocaleTimeString([], {
+      dayKey: update.createdAt.toISOString().slice(0, 10),
+      dayLabel: dateLabel(update.createdAt),
+      timeLabel: format.dateTime(update.createdAt, {
         hour: "2-digit",
         minute: "2-digit",
       }),
@@ -79,8 +70,9 @@ export default async function ClientProjectBoardPage({
   );
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-360 flex-col px-4 py-4 sm:px-5 sm:py-5 lg:px-6 lg:py-6">
-      <div className="mb-3 flex justify-end">
+    <main dir={getTextDirection(locale)} className="mx-auto flex min-h-dvh w-full max-w-360 flex-col px-4 py-4 sm:px-5 sm:py-5 lg:px-6 lg:py-6">
+      <div className="mb-3 flex flex-wrap items-center justify-end gap-3">
+        <LanguageSelect />
         <div className="rounded-md border border-border bg-surface p-0.5">
           <ThemeToggle />
         </div>
@@ -91,23 +83,23 @@ export default async function ClientProjectBoardPage({
             <div className="max-w-3xl space-y-3">
               <div className="inline-flex items-center gap-2 rounded-md border border-border bg-surface px-2.5 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-foreground">
                 <StackSimple className="size-4" />
-                Client board
+                {t("title")}
               </div>
 
               <div>
                 <h1 className="text-3xl font-medium tracking-tighter text-foreground sm:text-[40px]">
-                  {publicBoard.project.name}
+                  <bdi>{publicBoard.project.name}</bdi>
                 </h1>
                 <p className="mt-2 max-w-3xl text-[13px] leading-6 text-muted sm:text-[15px]">
                   {publicBoard.project.summary ||
-                    "A simple view of the current kanban board for this project."}
+                    t("summary")}
                 </p>
               </div>
 
               <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-[0.04em] text-muted">
-                <span>{formatProjectStatus(publicBoard.project.status)}</span>
-                <span>{publicBoard.project.clientName || "Shared"}</span>
-                <span>{formatDateLabel(publicBoard.project.deadline)}</span>
+                <span>{t(`statuses.${publicBoard.project.status}`)}</span>
+                <span><bdi>{publicBoard.project.clientName || t("shared")}</bdi></span>
+                <span>{dateLabel(publicBoard.project.deadline, t("noDeadline"))}</span>
               </div>
             </div>
 
@@ -116,7 +108,7 @@ export default async function ClientProjectBoardPage({
                 <>
                   <div>
                     <p className="font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-muted">
-                      Open
+                      {t("open")}
                     </p>
                     <p className="mt-1 font-mono text-base font-medium text-foreground">
                       {taskCounts.open}
@@ -124,7 +116,7 @@ export default async function ClientProjectBoardPage({
                   </div>
                   <div>
                     <p className="font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-muted">
-                      Done
+                      {t("done")}
                     </p>
                     <p className="mt-1 font-mono text-base font-medium text-foreground">
                       {taskCounts.done}
@@ -134,7 +126,7 @@ export default async function ClientProjectBoardPage({
               ) : null}
               <div className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.04em] text-muted">
                 <CalendarDots className="size-3.5" />
-                Updated {formatDate(publicBoard.project.updatedAt)}
+                {t("updated", { date: dateLabel(publicBoard.project.updatedAt) })}
               </div>
             </div>
           </div>
@@ -145,18 +137,18 @@ export default async function ClientProjectBoardPage({
             <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
               <div>
                 <p className="font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-muted">
-                  Board
+                  {t("board")}
                 </p>
                 <h2 className="mt-1 text-[17px] font-medium tracking-[-0.022em] text-foreground">
-                  Current project board
+                  {t("heading")}
                 </h2>
                 <p className="mt-1 max-w-2xl text-[13px] leading-6 text-muted">
-                  Read-only view of the current task flow.
+                  {t("readOnly")}
                 </p>
               </div>
 
               <Link href="/sign-in" className="ui-button-secondary">
-                Owner sign in
+                {t("signIn")}
               </Link>
             </div>
 
@@ -179,17 +171,17 @@ export default async function ClientProjectBoardPage({
             <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
               <div>
                 <p className="font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-muted">
-                  Updates
+                  {t("updates")}
                 </p>
                 <h2 className="mt-1 text-[17px] font-medium tracking-[-0.022em] text-foreground">
-                  Client status log
+                  {t("log")}
                 </h2>
                 <p className="mt-1 max-w-2xl text-[13px] leading-6 text-muted">
-                  Published notes from completed tasks, formatted like a clean commit history.
+                  {t("logDescription")}
                 </p>
               </div>
               <span className="ui-badge">
-                {publicBoard.statusUpdates.length} updates
+                {t("updateCount", { count: publicBoard.statusUpdates.length })}
               </span>
             </div>
 
