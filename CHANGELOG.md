@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.2.0 — 2026-12-16
+
+### Languages
+
+- Public client boards can be viewed in English, Simplified Chinese, Spanish,
+  French, and Arabic, with right-to-left layout for Arabic. Visitors choose a
+  language from the board; the choice is saved in a cookie for that browser,
+  and English is used for anything not yet translated.
+- The rest of the workspace is still English. See
+  `docs/internationalization.md` for how to add or review translations.
+
+### Fixes
+
+- Put the server name and URL before `--header` in the Claude and Gemini MCP
+  setup commands on the token settings page. The old order failed with
+  `missing required argument 'name'`.
+- Remove `limits.cpu_ms` from `wrangler.jsonc` so deploys work on the Workers
+  Free plan, which rejected it with API error 100328. Workers Paid keeps its
+  default 30-second CPU limit.
+
+### Contributors
+
+Thanks to Alan Shan for the MCP setup fix and ulises2k for the Workers Free
+deploy report.
+
 ## 2.1.1 — 2026-10-07
 
 ### Fixes
