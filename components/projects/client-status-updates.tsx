@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { GitCommit } from "@phosphor-icons/react";
 
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 const INITIAL_VISIBLE = 5;
@@ -22,6 +23,7 @@ export function ClientStatusUpdates({
 }: {
   updates: ClientStatusUpdate[];
 }) {
+  const t = useTranslations("ClientBoard");
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const visible = updates.slice(0, visibleCount);
   const remaining = updates.length - visible.length;
@@ -43,8 +45,7 @@ export function ClientStatusUpdates({
   if (updates.length === 0) {
     return (
       <div className="rounded-md border border-dashed border-border bg-surface px-5 py-10 text-center text-[13px] leading-7 text-muted">
-        No public status updates yet. Completed tasks can be published from the
-        internal task modal.
+        {t("emptyUpdates")}
       </div>
     );
   }
@@ -78,18 +79,18 @@ export function ClientStatusUpdates({
                           <GitCommit className="size-4" />
                         </span>
                         <p className="text-[13px] font-medium text-foreground">
-                          {update.taskTitle}
+                          <bdi>{update.taskTitle}</bdi>
                         </p>
                       </div>
-                      <div className="mt-2 max-h-32 overflow-y-auto whitespace-pre-wrap text-[13px] leading-6 text-muted">
+                      <div dir="auto" className="mt-2 max-h-32 overflow-y-auto whitespace-pre-wrap text-[13px] leading-6 text-muted">
                         {update.summary}
                       </div>
                     </div>
-                    <div className="shrink-0 text-right">
+                    <div className="shrink-0 text-end">
                       <p className="font-mono text-[11px] uppercase tracking-[0.04em] text-muted">
                         {update.timeLabel}
                       </p>
-                      <p className="mt-1 font-mono text-[11px] text-muted">Done</p>
+                      <p className="mt-1 font-mono text-[11px] text-muted">{t("done")}</p>
                     </div>
                   </div>
                 </div>
@@ -108,9 +109,9 @@ export function ClientStatusUpdates({
             }
             className="ui-button-secondary"
           >
-            Load {Math.min(remaining, LOAD_MORE_INCREMENT)} more
-            <span className="ml-2 font-mono text-[11px] text-muted">
-              {remaining} remaining
+            {t("loadMore", { count: Math.min(remaining, LOAD_MORE_INCREMENT) })}
+            <span className="ms-2 font-mono text-[11px] text-muted">
+              {t("remaining", { count: remaining })}
             </span>
           </button>
         </div>

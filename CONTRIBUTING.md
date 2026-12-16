@@ -37,6 +37,12 @@ from a stock Next.js app — when in doubt, check the version-specific docs unde
 `node_modules/next/dist/docs/` and heed any deprecation notices rather than
 relying on general Next.js knowledge.
 
+## Translations
+
+See [Internationalization](docs/internationalization.md) for current language
+coverage, translation dictionaries, English fallback, and local validation.
+Translation contributions and native-speaker reviews of all five languages are welcome.
+
 ## Database changes
 
 The live schema is built from the SQL files in `migrations/` (applied via

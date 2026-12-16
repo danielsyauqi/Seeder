@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+import { getTextDirection, type Locale } from "@/i18n/config";
+import { formatDisplayDate } from "@/i18n/format";
 import {
   DndContext,
   DragOverlay,
@@ -97,12 +100,12 @@ export type BoardTask = {
   gitCommitCount?: number;
 };
 
-// "Entered this column on" date for the line above a card's title (dd/mm/yyyy).
-function formatEnteredLabel(iso: string | null | undefined) {
+// Localized "Entered this column on" date above a card's title.
+function formatEnteredLabel(iso: string | null | undefined, locale: Locale) {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  const value = formatDate(date);
+  const value = formatDisplayDate(date, locale);
   return { short: value, full: value };
 }
 
@@ -260,18 +263,17 @@ function highlightMatches(text: string, tokens: string[]): React.ReactNode {
   });
 }
 
-// Local day bounds (ms) for a yyyy-mm-dd string, so a task due any time on the
-// chosen day still falls inside the due-date range filter.
+// Match the UTC calendar dates shown on cards, independent of browser time zone.
 function startOfDayMs(dateStr: string): number {
   const [y, m, d] = dateStr.split("-").map(Number);
-  return new Date(y, (m ?? 1) - 1, d ?? 1, 0, 0, 0, 0).getTime();
+  return Date.UTC(y, (m ?? 1) - 1, d ?? 1, 0, 0, 0, 0);
 }
 function endOfDayMs(dateStr: string): number {
   const [y, m, d] = dateStr.split("-").map(Number);
-  return new Date(y, (m ?? 1) - 1, d ?? 1, 23, 59, 59, 999).getTime();
+  return Date.UTC(y, (m ?? 1) - 1, d ?? 1, 23, 59, 59, 999);
 }
 
-function taskSearchHaystack(task: BoardTask): string {
+function taskSearchHaystack(task: BoardTask, locale: Locale): string {
   const entered = task.statusChangedAt ? new Date(task.statusChangedAt) : null;
   const due = task.dueDate ? new Date(task.dueDate) : null;
   return [
@@ -282,6 +284,8 @@ function taskSearchHaystack(task: BoardTask): string {
     richTextToPlainText(parseRichText(task.description)),
     due ? formatDate(due) : "",
     entered ? formatDate(entered) : "",
+    due ? formatDisplayDate(due, locale) : "",
+    entered ? formatDisplayDate(entered, locale) : "",
   ]
     .join("  ")
     .toLowerCase();
@@ -291,9 +295,10 @@ function taskMatchesFilters(
   task: BoardTask,
   filters: BoardFilterState,
   tokens: string[],
+  locale: Locale,
 ): boolean {
   if (tokens.length) {
-    const hay = taskSearchHaystack(task);
+    const hay = taskSearchHaystack(task, locale);
     if (!tokens.every((token) => hay.includes(token))) return false;
   }
   if (filters.phase) {
@@ -353,6 +358,7 @@ function hasRealOptions(options: FilterOption[]): boolean {
 // label appears in the filter even before it's assigned to any task.
 function buildFilterOptions(
   tasks: BoardTask[],
+  t: ReturnType<typeof useTranslations<"Board">>,
   allLabels: { id: string; name: string; color: string }[] = [],
 ) {
   const phase = new Map<string, number>();
@@ -415,7 +421,7 @@ function buildFilterOptions(
   if (untaggedPhase)
     phaseOptions.push({
       value: UNTAGGED_PHASE_VALUE,
-      label: "Untagged",
+      label: t("untagged"),
       sublabel: count(untaggedPhase),
     });
 
@@ -427,7 +433,7 @@ function buildFilterOptions(
   if (noCategory)
     categoryOptions.push({
       value: NONE_VALUE,
-      label: "No category",
+      label: t("noCategory"),
       sublabel: count(noCategory),
     });
 
@@ -436,7 +442,7 @@ function buildFilterOptions(
   const priorityOrder: TaskPriority[] = ["high", "medium", "low"];
   const priorityOptions: FilterOption[] = priorityOrder.map((p) => ({
     value: p,
-    label: p.charAt(0).toUpperCase() + p.slice(1),
+    label: t(`priorities.${p}`),
     sublabel: count(priority.get(p) ?? 0),
   }));
 
@@ -452,7 +458,7 @@ function buildFilterOptions(
   if (noLabel)
     labelOptions.push({
       value: NONE_VALUE,
-      label: "No label",
+      label: t("noLabel"),
       sublabel: count(noLabel),
     });
 
@@ -468,7 +474,7 @@ function buildFilterOptions(
   if (unassigned)
     assigneeOptions.push({
       value: NONE_VALUE,
-      label: "Unassigned",
+      label: t("unassigned"),
       sublabel: count(unassigned),
     });
 
@@ -494,6 +500,7 @@ function BoardFilters({
   resultCount: number;
   totalCount: number;
 }) {
+  const t = useTranslations("Board");
   const set = (patch: Partial<BoardFilterState>) =>
     onChange({ ...filters, ...patch });
   const active = hasActiveFilters(filters);
@@ -501,14 +508,14 @@ function BoardFilters({
   return (
     <div className="mb-4 space-y-2">
       <div className="relative">
-        <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+        <MagnifyingGlass className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
         <input
           type="search"
           value={filters.search}
           onChange={(event) => set({ search: event.target.value })}
-          placeholder="Search tasks by title, date, or description…"
-          aria-label="Search tasks"
-          className="w-full rounded-md border border-border bg-background py-2.5 pl-9 pr-3 text-[13px] text-foreground outline-none transition placeholder:text-muted focus:border-accent"
+          placeholder={t("searchPlaceholder")}
+          aria-label={t("search")}
+          className="w-full rounded-md border border-border bg-background py-2.5 ps-9 pe-3 text-[13px] text-foreground outline-none transition placeholder:text-muted focus:border-accent"
         />
       </div>
 
@@ -519,9 +526,9 @@ function BoardFilters({
             options={options.phase}
             value={filters.phase}
             onChange={(value) => set({ phase: value })}
-            placeholder="Phase"
-            searchPlaceholder="Search phases…"
-            clearLabel="All phases"
+            placeholder={t("phase")}
+            searchPlaceholder={t("searchPhases")}
+            clearLabel={t("allPhases")}
           />
         ) : null}
         {hasRealOptions(options.category) ? (
@@ -530,36 +537,38 @@ function BoardFilters({
             options={options.category}
             value={filters.category}
             onChange={(value) => set({ category: value })}
-            placeholder="Category"
-            searchPlaceholder="Search categories…"
-            clearLabel="All categories"
+            placeholder={t("category")}
+            searchPlaceholder={t("searchCategories")}
+            clearLabel={t("allCategories")}
           />
         ) : null}
         <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-md border border-border bg-background px-3 text-[13px] text-foreground">
           <CalendarDots className="size-4 shrink-0 text-muted" />
-          <span className="shrink-0 whitespace-nowrap text-muted">Due</span>
+          <span className="shrink-0 whitespace-nowrap text-muted">{t("due")}</span>
           <input
             type="date"
+            dir="ltr"
             value={filters.dueFrom ?? ""}
             max={filters.dueTo || undefined}
             onChange={(event) => set({ dueFrom: event.target.value || undefined })}
-            aria-label="Due date from"
+            aria-label={t("dueFrom")}
             className="min-w-0 flex-1 bg-transparent py-2 text-foreground outline-none"
           />
           <span className="shrink-0 text-muted">–</span>
           <input
             type="date"
+            dir="ltr"
             value={filters.dueTo ?? ""}
             min={filters.dueFrom || undefined}
             onChange={(event) => set({ dueTo: event.target.value || undefined })}
-            aria-label="Due date to"
+            aria-label={t("dueTo")}
             className="min-w-0 flex-1 bg-transparent py-2 text-foreground outline-none"
           />
           {filters.dueFrom || filters.dueTo ? (
             <button
               type="button"
               onClick={() => set({ dueFrom: undefined, dueTo: undefined })}
-              aria-label="Clear due date filter"
+              aria-label={t("clearDue")}
               className="shrink-0 text-muted transition hover:text-foreground"
             >
               <X className="size-3.5" />
@@ -572,9 +581,9 @@ function BoardFilters({
             options={options.label}
             value={filters.label}
             onChange={(value) => set({ label: value })}
-            placeholder="Label"
-            searchPlaceholder="Search labels…"
-            clearLabel="All labels"
+            placeholder={t("label")}
+            searchPlaceholder={t("searchLabels")}
+            clearLabel={t("allLabels")}
           />
         ) : null}
         {hasRealOptions(options.priority) ? (
@@ -583,9 +592,9 @@ function BoardFilters({
             options={options.priority}
             value={filters.priority}
             onChange={(value) => set({ priority: value })}
-            placeholder="Priority"
-            searchPlaceholder="Search priority…"
-            clearLabel="All priorities"
+            placeholder={t("priority")}
+            searchPlaceholder={t("searchPriority")}
+            clearLabel={t("allPriorities")}
           />
         ) : null}
         {hasRealOptions(options.assignee) ? (
@@ -594,9 +603,9 @@ function BoardFilters({
             options={options.assignee}
             value={filters.assignee}
             onChange={(value) => set({ assignee: value })}
-            placeholder="Assignee"
-            searchPlaceholder="Search assignees…"
-            clearLabel="Anyone"
+            placeholder={t("assignee")}
+            searchPlaceholder={t("searchAssignees")}
+            clearLabel={t("anyone")}
           />
         ) : null}
       </div>
@@ -609,10 +618,10 @@ function BoardFilters({
             className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 text-[12px] font-medium text-muted transition hover:border-border-strong hover:text-foreground"
           >
             <X className="size-3.5" />
-            Clear
+            {t("clear")}
           </button>
           <span className="font-mono text-[11px] uppercase tracking-[0.04em] text-muted">
-            {resultCount} of {totalCount}
+            {t("resultCount", { count: resultCount, total: totalCount })}
           </span>
         </div>
       ) : null}
@@ -623,11 +632,12 @@ function BoardFilters({
 // The badge row shown atop a task card: category, labels, phase, and priority.
 // Shared by the full card and the compact overview card so they never drift.
 function CardBadges({ task }: { task: BoardTask }) {
+  const t = useTranslations("Board");
   return (
     <div className="flex flex-wrap gap-1.5">
       {task.categoryName ? (
         <span className="inline-flex items-center rounded-sm border border-accent/40 bg-accent px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-[0.04em] text-[var(--accent-on)]">
-          {task.categoryName}
+          <bdi>{task.categoryName}</bdi>
         </span>
       ) : null}
       {(task.labels ?? []).map((label) => (
@@ -638,22 +648,22 @@ function CardBadges({ task }: { task: BoardTask }) {
             backgroundColor: `${label.color}26`,
             border: `1px solid ${label.color}66`,
           }}
-          title="Label"
+          title={t("label")}
         >
           <span
             aria-hidden
             className="inline-block size-1.5 rounded-full"
             style={{ backgroundColor: label.color }}
           />
-          {label.name}
+          <bdi>{label.name}</bdi>
         </span>
       ))}
       {task.phase ? (
         <span
           className="inline-flex rounded-sm border border-border bg-surface-strong px-1.5 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-muted"
-          title="Phase"
+          title={t("phase")}
         >
-          {task.phase}
+          <bdi>{task.phase}</bdi>
         </span>
       ) : null}
       <span
@@ -662,7 +672,7 @@ function CardBadges({ task }: { task: BoardTask }) {
           priorityCopy[task.priority],
         )}
       >
-        {task.priority}
+        {t(`priorities.${task.priority}`)}
       </span>
     </div>
   );
@@ -675,6 +685,7 @@ function CardBadges({ task }: { task: BoardTask }) {
 // it truncates first when the row runs out of room, since the sha is fixed
 // width and the whole point of showing it.
 function TaskGitLine({ task }: { task: BoardTask }) {
+  const t = useTranslations("Board");
   const commitCount = task.gitCommitCount ?? 0;
   if (!task.gitBranchName && !task.gitCommitSha) return null;
 
@@ -688,8 +699,8 @@ function TaskGitLine({ task }: { task: BoardTask }) {
           )}
           title={
             task.gitBranchState === "deleted"
-              ? `Branch ${task.gitBranchName} (deleted on the remote)`
-              : `Branch ${task.gitBranchName}`
+              ? t("deletedBranch", { name: task.gitBranchName })
+              : t("branch", { name: task.gitBranchName })
           }
         >
           <GitBranch className="size-3.5 shrink-0" />
@@ -701,8 +712,8 @@ function TaskGitLine({ task }: { task: BoardTask }) {
           className="flex shrink-0 items-center gap-1"
           title={
             commitCount > 1
-              ? `Latest of ${commitCount} linked commits — ${task.gitCommitSha}`
-              : `Linked commit ${task.gitCommitSha}`
+              ? t("latestCommit", { count: commitCount, sha: task.gitCommitSha })
+              : t("linkedCommit", { sha: task.gitCommitSha })
           }
         >
           <GitCommit className="size-3.5" />
@@ -736,6 +747,8 @@ function TaskCardSurface({
   // Compact overview cards: render just the title (keeps the category tint).
   titleOnly?: boolean;
 }) {
+  const t = useTranslations("Board");
+  const locale = useLocale();
   // Card body picks up a soft wash of the category color so tasks read like
   // tinted index cards rather than identical rectangles. Every column uses the
   // same tint strength so a card reads identically in any status (Done cards
@@ -787,15 +800,15 @@ function TaskCardSurface({
             </p>
           ) : null}
           {(() => {
-            const entered = formatEnteredLabel(task.statusChangedAt);
+            const entered = formatEnteredLabel(task.statusChangedAt, locale);
             if (!entered) return null;
             return (
               <p
                 className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.06em] text-muted"
-                title={`In ${task.statusName} since ${entered.full}`}
+                title={t("inStatusSince", { status: task.statusName, date: entered.full })}
               >
                 <Clock className="size-3" />
-                Since {entered.short}
+                {t("since", { date: entered.short })}
               </p>
             );
           })()}
@@ -824,7 +837,7 @@ function TaskCardSurface({
             >
               <GitCommit className="size-4" />
               <span className="sr-only">
-                {task.hasStatusUpdate ? "Edit client commit" : "Publish client commit"}
+                {task.hasStatusUpdate ? t("editCommit") : t("publishCommit")}
               </span>
             </button>
           ) : null}
@@ -838,7 +851,7 @@ function TaskCardSurface({
               className="rounded-md border border-border bg-background p-1.5 text-muted transition hover:border-border-strong hover:bg-surface-strong hover:text-foreground"
             >
               <ArrowSquareOut className="size-4" />
-              <span className="sr-only">Open task</span>
+              <span className="sr-only">{t("openTask")}</span>
             </button>
           ) : hrefBase ? (
             <Link
@@ -861,7 +874,7 @@ function TaskCardSurface({
       {task.description ? (() => {
         const preview = richTextToPlainText(parseRichText(task.description));
         return preview ? (
-          <p className="mt-2.5 line-clamp-3 break-words text-[13px] leading-6 text-muted">
+          <p dir="auto" className="mt-2.5 line-clamp-3 break-words text-[13px] leading-6 text-muted">
             {preview}
           </p>
         ) : null;
@@ -872,22 +885,22 @@ function TaskCardSurface({
           {task.dueDate ? (
             <span className="inline-flex items-center gap-1">
               <CalendarDots className="size-3.5" />
-              {formatDate(task.dueDate)}
+              {formatDisplayDate(task.dueDate, locale)}
             </span>
           ) : null}
           <span
             className="inline-flex items-center gap-1"
-            title="Subtasks done / total"
+            title={t("subtasksDone")}
           >
             <ListChecks className="size-3.5" />
             {task.subtaskDone ?? 0}/{task.subtaskTotal ?? 0}
           </span>
-          <span className="inline-flex items-center gap-1" title="Comments">
+          <span className="inline-flex items-center gap-1" title={t("comments")}>
             <ChatCircleText className="size-3.5" />
             {task.commentCount ?? 0}
           </span>
         </span>
-        <span className="flex min-w-0 items-center justify-end gap-2 text-right">
+        <span className="flex min-w-0 items-center justify-end gap-2 text-end">
           <TaskGitLine task={task} />
           {task.requestCode ? (
             <span className="shrink-0">→ {task.requestCode}</span>
@@ -898,7 +911,7 @@ function TaskCardSurface({
       {task.assigneeName ? (
         <div
           className="mt-2 inline-flex items-center gap-1.5 rounded-sm border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.04em] text-muted"
-          title={`Assigned to ${task.assigneeName}`}
+          title={t("assignedTo", { name: task.assigneeName })}
         >
           <span className="flex size-4 items-center justify-center rounded-full bg-accent-soft text-[9px] text-accent">
             {task.assigneeName
@@ -927,6 +940,7 @@ function SortableTaskCard({
   onOpenStatusUpdate?: ((taskId: string, isTerminal: boolean) => void) | null;
   task: BoardTask;
 }) {
+  const t = useTranslations("Board");
   const {
     attributes,
     listeners,
@@ -972,7 +986,7 @@ function SortableTaskCard({
             type="button"
             {...attributes}
             {...listeners}
-            aria-label={`Drag ${task.title}`}
+            aria-label={t("drag", { title: task.title })}
             className="touch-none rounded-md border border-border bg-background p-1.5 text-muted transition hover:border-border-strong hover:bg-surface-strong hover:text-foreground focus-visible:outline-none"
           >
             <DotsSixVertical className="size-4" />
@@ -993,6 +1007,7 @@ function ColumnHeader({
   status: BoardStatus;
   count: number;
 }) {
+  const t = useTranslations("Board");
   return (
     <div className="mb-3 flex items-center justify-between">
       <span
@@ -1003,7 +1018,7 @@ function ColumnHeader({
           color: status.color,
         }}
       >
-        {status.name}
+        {status.id === UNKNOWN_STATUS_ID ? t("uncategorized") : status.name}
       </span>
       <span className="font-mono text-[11px] text-muted">{count}</span>
     </div>
@@ -1046,7 +1061,7 @@ function SortableTaskColumn({
             up to the page scroll container — so a tall column (e.g. 54 Done
             cards) inflates the whole page to ~15000px of empty scroll. Layout
             containment isolates the overflow so only the column scrolls. */}
-        <div className="flex min-h-0 flex-1 flex-col space-y-3 overflow-y-auto pr-1 [contain:layout]">
+        <div className="flex min-h-0 flex-1 flex-col space-y-3 overflow-y-auto pe-1 [contain:layout]">
           {children}
         </div>
       </SortableContext>
@@ -1085,8 +1100,8 @@ function StaticTaskColumn({
           // grow to fill the (capped) column and scroll cards internally so
           // every column matches the tallest one's height.
           scroll
-            ? "max-h-[36rem] overflow-y-auto pr-1"
-            : "flex min-h-0 flex-1 flex-col overflow-y-auto pr-1",
+            ? "max-h-[36rem] overflow-y-auto pe-1"
+            : "flex min-h-0 flex-1 flex-col overflow-y-auto pe-1",
         )}
       >
         {children}
@@ -1110,6 +1125,8 @@ export function KanbanBoard({
   allLabels,
   compactCards = false,
 }: KanbanBoardProps) {
+  const t = useTranslations("Board");
+  const locale = useLocale();
   const workspaceUi = useOptionalProjectWorkspaceUi();
   const [columns, setColumns] = useState<TaskColumns>(() =>
     groupTasks(tasks, statuses),
@@ -1130,8 +1147,8 @@ export function KanbanBoard({
     [statuses],
   );
   const filterOptions = useMemo(
-    () => buildFilterOptions(tasks, allLabels),
-    [tasks, allLabels],
+    () => buildFilterOptions(tasks, t, allLabels),
+    [tasks, t, allLabels],
   );
   const tokens = useMemo(() => searchTokens(filters.search), [filters.search]);
   const isFiltered = hasActiveFilters(filters);
@@ -1168,7 +1185,7 @@ export function KanbanBoard({
       // Revert the optimistic move and surface the failure (mirrors the daily
       // planner). The card visibly snapping back IS the success feedback, so a
       // success toast on every drag would just be noise.
-      toast("Couldn't save board changes", "danger");
+      toast(t("saveError"), "danger");
       setColumns(previousColumns);
     }
   };
@@ -1271,7 +1288,7 @@ export function KanbanBoard({
   const matchedColumns: TaskColumns = {};
   for (const [statusId, items] of Object.entries(sourceColumns)) {
     matchedColumns[statusId] = items.filter((task) =>
-      taskMatchesFilters(task, filters, tokens),
+      taskMatchesFilters(task, filters, tokens, locale),
     );
   }
   const resultCount = Object.values(matchedColumns).reduce(
@@ -1344,7 +1361,7 @@ export function KanbanBoard({
       <div className="mt-4 flex justify-center">
         {showMoreHref ? (
           <Link href={showMoreHref} className="ui-button-secondary">
-            Show more ({hiddenCount} more)
+            {t("showMore", { count: hiddenCount })}
           </Link>
         ) : (
           <button
@@ -1352,7 +1369,7 @@ export function KanbanBoard({
             onClick={() => setExpanded(true)}
             className="ui-button-secondary"
           >
-            Show more ({hiddenCount} more)
+            {t("showMore", { count: hiddenCount })}
           </button>
         )}
       </div>
@@ -1360,7 +1377,7 @@ export function KanbanBoard({
 
   if (!canDrag) {
     return (
-      <div>
+      <div dir={getTextDirection(locale)}>
         {filterBar}
         <BoardScroll className={trackClass}>
           {orderedColumns(displayColumns, statuses).map(({ status, items }) => (
@@ -1378,7 +1395,7 @@ export function KanbanBoard({
                         key={task.id}
                         type="button"
                         onClick={() => onSelectTask(task)}
-                        className="block w-full cursor-pointer rounded-md text-left transition hover:opacity-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="block w-full cursor-pointer rounded-md text-start transition hover:opacity-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <TaskCardSurface
                           task={task}
@@ -1397,7 +1414,7 @@ export function KanbanBoard({
                   )
                 ) : (
                   <div className="flex flex-1 items-center justify-center rounded-md border border-dashed border-border px-3 py-6 text-center text-[12px] leading-5 text-muted">
-                    No tasks here yet
+                    {t("empty")}
                   </div>
                 )}
               </StaticTaskColumn>
@@ -1410,7 +1427,7 @@ export function KanbanBoard({
   }
 
   return (
-    <div>
+    <div dir={getTextDirection(locale)}>
       {filterBar}
       <DndContext
         id="kanban-board"
@@ -1436,7 +1453,7 @@ export function KanbanBoard({
                   ))
                 ) : (
                   <div className="flex flex-1 items-center justify-center rounded-md border border-dashed border-border px-3 py-6 text-center text-[12px] leading-5 text-muted">
-                    Drop a task here
+                    {t("dropTask")}
                   </div>
                 )}
               </SortableTaskColumn>

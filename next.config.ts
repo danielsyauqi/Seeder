@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import path from "node:path";
+import createNextIntlPlugin from "next-intl/plugin";
 
 // In node mode (RUNTIME=node) we run a plain Node server, so we must NOT
 // initialise the OpenNext/Miniflare dev bindings — that path dynamically imports
@@ -81,4 +82,5 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+const withNextIntl = createNextIntlPlugin();
+export default withNextIntl(nextConfig);
